@@ -125,6 +125,8 @@
   .work-with-me { display: inline-block; margin-bottom: 1.25rem; padding: .6rem 1.2rem; border: 2px solid var(--accent); border-radius: 999px; color: var(--accent); font-weight: 600; text-decoration: none; }
   .work-with-me[hidden] { display: none; }
 </style>
+<link rel="stylesheet" href="https://kareembullard.github.io/look.css">
+<script src="https://kareembullard.github.io/look.js" data-app="agency-dashboard"></script>
 </head>
 <body>
 <div id="kb-app-nav" style="display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;padding:.5rem 1rem;background:#181b21;color:#e5e7eb;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:13px;border-bottom:1px solid #2a2e37;position:relative;z-index:99999;box-sizing:border-box;">
@@ -237,7 +239,7 @@
   <p class="sub">See every client project in one place: what is on track, what needs help and where the money goes.</p>
   <div class="privacy-note">This is a demo. Harborlight Studio, its clients and all numbers are made up. You can change anything: your edits stay in <em>your</em> browser and are never sent anywhere. Use "Reset demo data" to start over.</div>
 
-  <a class="work-with-me" id="work-with-me" hidden>Work with me</a>
+  <a class="work-with-me" id="work-with-me" data-hub-work hidden>Work with me</a>
 
   <div class="edit-toolbar" id="edit-toolbar"></div>
 
@@ -263,7 +265,12 @@ const STORAGE_KEY = "agency-dashboard:data";
 
 // Where the "Work with me" button goes. The button stays hidden while this is empty.
 const CONTACT_URL = "";
-if (CONTACT_URL) {
+if (window.parent !== window) {
+  /* inside a hub: the hub opens its own "Work with me" box */
+  const cta = document.getElementById("work-with-me");
+  cta.setAttribute("role", "button"); cta.tabIndex = 0; cta.style.cursor = "pointer"; cta.hidden = false;
+  cta.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); cta.click(); } });
+} else if (CONTACT_URL) {
   const cta = document.getElementById("work-with-me");
   cta.href = CONTACT_URL;
   cta.hidden = false;
@@ -1647,5 +1654,6 @@ function renderSettings() {
 
 render();
 </script>
+<script src="https://apps.kareembullard.com/hub-link.js" defer></script>
 </body>
 </html>
