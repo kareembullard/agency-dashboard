@@ -709,9 +709,14 @@ function renderDashboard() {
   const grid = el("div", "stat-grid");
   grid.appendChild(statCard("Portfolio Health", Number(s.portfolioHealth).toFixed(1), "Good", "up"));
   grid.appendChild(statCard("Revenue Progress", money(s.currentRevenue), "Target " + money(s.revenueTarget)));
-  grid.appendChild(statCard("On Track", counts.green));
-  grid.appendChild(statCard("At Risk", counts.yellow));
-  grid.appendChild(statCard("Critical", counts.red));
+  [["On Track", "green"], ["At Risk", "yellow"], ["Off Track", "red"]].forEach(([label, h]) => {
+    // Tap a number to see those projects in the list below.
+    const c = statCard(label, counts[h]);
+    c.classList.add("clickable"); c.tabIndex = 0; c.setAttribute("role", "button");
+    c.addEventListener("click", () => { pickHealth(h); projSec.dispatchEvent(new Event("look-open", { bubbles: true })); });
+    c.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); c.click(); } });
+    grid.appendChild(c);
+  });
   grid.appendChild(statCard("Resource Utilization", s.resourceUtilization + "%"));
   app.appendChild(grid);
 
@@ -736,17 +741,34 @@ function renderDashboard() {
   const search = textInput("", "search");
   search.placeholder = "Search projects by name or ID…";
   projSec.appendChild(search);
+  // Quick filter: everything, on track, at risk or off track.
+  let health = "";
+  const quick = el("div", "pill-scroll");
+  quick.style.marginTop = ".7rem";
+  const pills = [["", "All", state.projects.length]].concat(HEALTHS.map(h => [h, HEALTH_LABEL[h], counts[h]])).map(([h, label, n]) => {
+    const b = button(label + " (" + n + ")", "pill" + (h ? "" : " active"), () => pickHealth(h));
+    b.setAttribute("aria-pressed", String(!h));
+    quick.appendChild(b);
+    return [h, b];
+  });
+  function pickHealth(h) {
+    health = h;
+    pills.forEach(([k, b]) => { b.classList.toggle("active", k === h); b.setAttribute("aria-pressed", String(k === h)); });
+    drawProjects();
+  }
+  projSec.appendChild(quick);
   const pul = el("ul", "entities");
   pul.style.marginTop = ".8rem";
   projSec.appendChild(pul);
-  const noMatch = emptyMsg("No projects match your search.");
+  const noMatch = emptyMsg("No projects match.");
   noMatch.style.display = "none";
   projSec.appendChild(noMatch);
   function drawProjects() {
     const q = search.value.trim().toLowerCase();
     pul.innerHTML = "";
     const list = state.projects.filter(p =>
-      !q || p.name.toLowerCase().indexOf(q) !== -1 || p.id.toLowerCase().indexOf(q) !== -1);
+      (!health || p.health === health) &&
+      (!q || p.name.toLowerCase().indexOf(q) !== -1 || p.id.toLowerCase().indexOf(q) !== -1));
     noMatch.style.display = list.length ? "none" : "block";
     list.forEach(p => pul.appendChild(projectRow(p)));
   }
